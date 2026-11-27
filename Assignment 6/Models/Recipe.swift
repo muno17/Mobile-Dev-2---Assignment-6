@@ -1,3 +1,10 @@
+//
+//  Recipe.swift
+//  Assignment 6
+//
+//  Created by Danny Muñoz on 11/27/26.
+//
+
 import Foundation
 
 struct Recipe: Identifiable, Codable {

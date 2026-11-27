@@ -1,216 +1,164 @@
+//
+//  HomeView.swift
+//  Assignment 6
+//
+//  Created by Danny Muñoz on 11/27/26.
+//
+
 import SwiftUI
-import PhotosUI
 
 struct HomeView: View {
     @StateObject private var viewModel = RecipeViewModel()
-    @State private var selectedPhotoItem: PhotosPickerItem?
+    @State private var showingAddSheet = false
+    
+    private let columns = [
+        GridItem(.flexible(), spacing: 12),
+        GridItem(.flexible(), spacing: 12)
+    ]
     
     var body: some View {
         NavigationStack {
             Group {
                 if viewModel.isLoading {
                     ProgressView()
+                } else if viewModel.recipes.isEmpty {
+                    emptyState
                 } else {
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 16) {
-                            headerSection
-                            editorSection
-                            actionSection
-                            recipesSection
-                        }
-                        .padding(16)
+                    cookbook
+                }
+            }
+            .navigationTitle("My Cookbook")
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        showingAddSheet = true
+                    } label: {
+                        Image(systemName: "plus.circle.fill")
+                            .font(.title2)
                     }
                 }
             }
-            .navigationTitle("Recipe Saver")
             .task {
                 viewModel.loadRecipes()
             }
-            .alert(
-                "Recipe Saver",
-                isPresented: Binding(
-                    get: { viewModel.errorMessage != nil },
-                    set: { if !$0 { viewModel.errorMessage = nil } }
-                )
-            ) {
-                Button("OK", role: .cancel) {
-                    viewModel.errorMessage = nil
-                }
-            } message: {
-                Text(viewModel.errorMessage ?? "")
-            }
-            .onChange(of: selectedPhotoItem) { _, newItem in
-                guard let newItem else { return }
-                
-                Task {
-                    await loadImageFromPhotoItem(newItem)
-                    selectedPhotoItem = nil
-                }
+            .sheet(isPresented: $showingAddSheet) {
+                AddRecipeView(viewModel: viewModel)
             }
         }
     }
     
+    // MARK: - Empty state
     
-    private var headerSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Save your favorite recipes.")
-                .font(.title)
-                .fontWeight(.bold)
-            
-            Text("Pick a photo or screenshot of a recipe, edit the text, and save it to your collection!")
-                .font(.body)
+    private var emptyState: some View {
+        VStack(spacing: 14) {
+            Image(systemName: "book.closed")
+                .font(.system(size: 64))
                 .foregroundStyle(.secondary)
-        }
-    }
-    
-    private var editorSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            TextField("Recipe title", text: $viewModel.draftTitle)
-                .textFieldStyle(.roundedBorder)
             
-            HStack {
-                Text("Category")
-                    .foregroundStyle(.secondary)
-                
-                Spacer()
-                
-                Picker("Category", selection: $viewModel.draftCategory) {
-                    ForEach(RecipeCategory.allCases) { category in
-                        Text(category.rawValue).tag(category)
-                    }
-                }
-                .pickerStyle(.menu)
-            }
+            Text("Your cookbook is empty")
+                .font(.title2)
+                .fontWeight(.semibold)
             
-            TextEditor(text: $viewModel.draftText)
-                .frame(minHeight: 170)
-                .padding(8)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14)
-                        .stroke(Color(.separator), lineWidth: 1)
-                )
-                .overlay(alignment: .topLeading) {
-                    if viewModel.draftText.isEmpty {
-                        Text("Type a recipe here, or select a recipe image...")
-                            .foregroundStyle(.secondary)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 16)
-                            .allowsHitTesting(false)
-                    }
-                }
-        }
-    }
-    
-    private var actionSection: some View {
-        VStack(spacing: 12) {
-            if viewModel.isScanning {
-                ProgressView("Reading recipe...")
-                    .frame(maxWidth: .infinity)
-            }
-            
-            PhotosPicker(
-                selection: $selectedPhotoItem,
-                matching: .images,
-                photoLibrary: .shared()
-            ) {
-                Label("Gallery", systemImage: "photo.on.rectangle")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.bordered)
-            .disabled(viewModel.isScanning)
+            Text("Snap a photo or screenshot of a recipe and we'll read it for you.")
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.secondary)
             
             Button {
-                viewModel.addRecipe()
+                showingAddSheet = true
             } label: {
-                Label("Save Recipe", systemImage: "square.and.arrow.down")
-                    .frame(maxWidth: .infinity)
+                Label("Add a Recipe", systemImage: "plus")
             }
             .buttonStyle(.borderedProminent)
-            .disabled(viewModel.isScanning)
+            .padding(.top, 6)
+        }
+        .padding(32)
+    }
+    
+    // MARK: - Cookbook
+    
+    private var cookbook: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                statsRow
+                filterBar
+                
+                if viewModel.filteredRecipes.isEmpty {
+                    Text("No recipes match this filter.")
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 40)
+                } else {
+                    LazyVGrid(columns: columns, spacing: 12) {
+                        ForEach(viewModel.filteredRecipes) { recipe in
+                            NavigationLink {
+                                RecipeDetailView(viewModel: viewModel, recipeID: recipe.id)
+                            } label: {
+                                RecipeCardView(recipe: recipe) {
+                                    viewModel.toggleFavorite(recipe)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
+            .padding(16)
         }
     }
     
-    private var recipesSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("My Recipes")
-                .font(.headline)
-            
-            if !viewModel.recipes.isEmpty {
-                Text(viewModel.summaryText)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                
-                filterBar
-            }
-            
-            if viewModel.recipes.isEmpty {
-                emptyMessage("No recipes yet! Scan or type one above.")
-            } else if viewModel.filteredRecipes.isEmpty {
-                emptyMessage("No recipes match this filter.")
-            } else {
-                ForEach(viewModel.filteredRecipes) { recipe in
-                    NavigationLink {
-                        RecipeDetailView(viewModel: viewModel, recipeID: recipe.id)
-                    } label: {
-                        RecipeCardView(recipe: recipe) {
-                            viewModel.toggleFavorite(recipe)
-                        }
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
+    private var statsRow: some View {
+        HStack(spacing: 12) {
+            statTile(value: viewModel.recipes.count, label: "Recipes", systemImage: "book")
+            statTile(value: viewModel.favoriteCount, label: "Favorites", systemImage: "heart.fill")
         }
+    }
+    
+    private func statTile(value: Int, label: String, systemImage: String) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: systemImage)
+                .font(.title3)
+                .foregroundStyle(Color.accentColor)
+            
+            VStack(alignment: .leading, spacing: 0) {
+                Text("\(value)")
+                    .font(.title3)
+                    .fontWeight(.bold)
+                Text(label)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            
+            Spacer()
+        }
+        .padding(12)
+        .background(
+            RoundedRectangle(cornerRadius: 16)
+                .fill(Color(.secondarySystemBackground))
+        )
     }
     
     private var filterBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(RecipeFilter.allOptions) { filter in
+                    let isSelected = viewModel.selectedFilter == filter
+                    
                     Button {
                         viewModel.selectedFilter = filter
                     } label: {
                         Text(filter.title)
                             .font(.subheadline)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
+                            .fontWeight(isSelected ? .semibold : .regular)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 7)
                             .background(
-                                Capsule()
-                                    .fill(viewModel.selectedFilter == filter
-                                          ? Color.accentColor
-                                          : Color(.secondarySystemBackground))
+                                Capsule().fill(isSelected ? Color.accentColor : Color(.secondarySystemBackground))
                             )
-                            .foregroundStyle(viewModel.selectedFilter == filter
-                                             ? Color.white
-                                             : Color.primary)
+                            .foregroundStyle(isSelected ? Color.white : Color.primary)
                     }
                     .buttonStyle(.plain)
                 }
             }
-        }
-    }
-    
-    private func emptyMessage(_ message: String) -> some View {
-        Text(message)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(18)
-            .background(
-                RoundedRectangle(cornerRadius: 14)
-                    .fill(Color(.secondarySystemBackground))
-            )
-    }
-    
-    
-    private func loadImageFromPhotoItem(_ item: PhotosPickerItem) async {
-        do {
-            guard let data = try await item.loadTransferable(type: Data.self),
-                  let image = UIImage(data: data) else {
-                viewModel.errorMessage = "Could not load the selected image!"
-                return
-            }
-            
-            await viewModel.recognizeText(from: image)
-        } catch {
-            viewModel.errorMessage = "Could not read the selected image!"
         }
     }
 }

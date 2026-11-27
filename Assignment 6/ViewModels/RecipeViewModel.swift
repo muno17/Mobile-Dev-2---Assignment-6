@@ -1,3 +1,10 @@
+//
+//  RecipeViewModel.swift
+//  Assignment 6
+//
+//  Created by Danny Muñoz on 11/27/26.
+//
+
 import Foundation
 import SwiftUI
 import UIKit
@@ -15,9 +22,9 @@ final class RecipeViewModel: ObservableObject {
     @Published var errorMessage: String?
     
     private let storage = RecipeStorage()
-    private let textRecognitionService =  TextRecognitionService()
+    private let textRecognitionService = TextRecognitionService()
     private var hasLoaded = false
-    
+
     
     var filteredRecipes: [Recipe] {
         recipes.filter { selectedFilter.matches($0) }
@@ -32,7 +39,7 @@ final class RecipeViewModel: ObservableObject {
         let favoriteWord = favoriteCount == 1 ? "favorite" : "favorites"
         return "\(recipes.count) \(recipeWord) · \(favoriteCount) \(favoriteWord)"
     }
-    
+
     
     // returns an error message if the input is invalid, or nil if it is fine
     func validate(title: String, text: String) -> String? {
@@ -45,6 +52,7 @@ final class RecipeViewModel: ObservableObject {
         return nil
     }
     
+    
     func loadRecipes() {
         guard !hasLoaded else { return }
         isLoading = true
@@ -53,10 +61,12 @@ final class RecipeViewModel: ObservableObject {
         isLoading = false
     }
     
-    func addRecipe() {
+    // returns true if the recipe was saved
+    @discardableResult
+    func addRecipe() -> Bool {
         if let problem = validate(title: draftTitle, text: draftText) {
             errorMessage = problem
-            return
+            return false
         }
         
         let recipe = Recipe(
@@ -66,10 +76,16 @@ final class RecipeViewModel: ObservableObject {
         )
         
         recipes.insert(recipe, at: 0)
+        clearDraft()
+        storage.saveRecipes(recipes)
+        return true
+    }
+    
+    func clearDraft() {
         draftTitle = ""
         draftText = ""
+        draftCategory = .dinner
         errorMessage = nil
-        storage.saveRecipes(recipes)
     }
     
     // returns true if the update succeeded
@@ -98,7 +114,7 @@ final class RecipeViewModel: ObservableObject {
         storage.saveRecipes(recipes)
     }
     
-
+    
     func recognizeText(from image: UIImage) async {
         isScanning = true
         errorMessage = nil

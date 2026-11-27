@@ -1,3 +1,10 @@
+//
+//  RecipeDetailView.swift
+//  Assignment 6
+//
+//  Created by Danny Muñoz on 11/27/26.
+//
+
 import SwiftUI
 
 struct RecipeDetailView: View {
@@ -103,36 +110,53 @@ struct RecipeDetailView: View {
     }
     
     private func displayFields(for recipe: Recipe) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top) {
-                Text(recipe.title)
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 12) {
+                Image(systemName: recipe.category.systemImage)
                     .font(.title)
-                    .fontWeight(.bold)
+                    .padding(12)
+                    .background(Circle().fill(.white.opacity(0.25)))
+                
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(recipe.category.rawValue)
+                        .font(.subheadline)
+                        .opacity(0.9)
+                    Text(recipe.title)
+                        .font(.title2)
+                        .fontWeight(.bold)
+                        .multilineTextAlignment(.leading)
+                }
                 
                 Spacer()
                 
                 Button {
                     viewModel.toggleFavorite(recipe)
                 } label: {
-                    Image(systemName: recipe.isFavorite ? "star.fill" : "star")
+                    Image(systemName: recipe.isFavorite ? "heart.fill" : "heart")
                         .font(.title2)
-                        .foregroundStyle(recipe.isFavorite ? Color.yellow : Color.secondary)
                 }
                 .buttonStyle(.plain)
             }
+            .foregroundStyle(.white)
+            .padding(16)
+            .background(
+                RoundedRectangle(cornerRadius: 20)
+                    .fill(
+                        LinearGradient(
+                            colors: [recipe.category.color, recipe.category.color.opacity(0.6)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+            )
             
-            HStack(spacing: 6) {
-                Label(recipe.category.rawValue, systemImage: recipe.category.systemImage)
-                Text("·")
-                Text(recipe.createdAt.formatted(date: .abbreviated, time: .shortened))
-            }
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
-            
-            Divider()
+            Text("Saved \(recipe.createdAt.formatted(date: .abbreviated, time: .shortened))")
+                .font(.caption)
+                .foregroundStyle(.secondary)
             
             Text(recipe.text)
                 .font(.body)
+                .lineSpacing(4)
                 .textSelection(.enabled)
         }
     }

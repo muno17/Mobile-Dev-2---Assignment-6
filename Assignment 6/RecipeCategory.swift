@@ -1,4 +1,11 @@
-import Foundation
+//
+//  RecipeCategory.swift
+//  Assignment 6
+//
+//  Created by Danny Muñoz on 11/27/26.
+//
+
+import SwiftUI
 
 enum RecipeCategory: String, CaseIterable, Codable, Identifiable {
     case breakfast = "Breakfast"
@@ -8,6 +15,16 @@ enum RecipeCategory: String, CaseIterable, Codable, Identifiable {
     case other = "Other"
     
     var id: String { rawValue }
+    
+    var color: Color {
+        switch self {
+        case .breakfast: return .orange
+        case .dinner: return .indigo
+        case .dessert: return .pink
+        case .snack: return .green
+        case .other: return .gray
+        }
+    }
     
     var systemImage: String {
         switch self {

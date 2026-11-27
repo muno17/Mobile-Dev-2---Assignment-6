@@ -1,3 +1,10 @@
+//
+//  RecipeFilter.swift
+//  Assignment 6
+//
+//  Created by Danny Muñoz on 11/27/26.
+//
+
 import Foundation
 
 enum RecipeFilter: Hashable, Identifiable {
