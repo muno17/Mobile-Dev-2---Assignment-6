@@ -28,16 +28,6 @@ struct HomeView: View {
                 }
             }
             .navigationTitle("My Cookbook")
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Button {
-                        showingAddSheet = true
-                    } label: {
-                        Image(systemName: "plus.circle.fill")
-                            .font(.title2)
-                    }
-                }
-            }
             .task {
                 viewModel.loadRecipes()
             }
@@ -46,9 +36,7 @@ struct HomeView: View {
             }
         }
     }
-    
-    // MARK: - Empty state
-    
+
     private var emptyState: some View {
         VStack(spacing: 14) {
             Image(systemName: "book.closed")
@@ -63,22 +51,16 @@ struct HomeView: View {
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
             
-            Button {
-                showingAddSheet = true
-            } label: {
-                Label("Add a Recipe", systemImage: "plus")
-            }
-            .buttonStyle(.borderedProminent)
-            .padding(.top, 6)
+            addRecipeButton
+                .padding(.top, 6)
         }
         .padding(32)
     }
     
-    // MARK: - Cookbook
-    
     private var cookbook: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                addRecipeButton
                 statsRow
                 filterBar
                 
@@ -104,6 +86,19 @@ struct HomeView: View {
             }
             .padding(16)
         }
+    }
+    
+    private var addRecipeButton: some View {
+        Button {
+            showingAddSheet = true
+        } label: {
+            Label("Add a Recipe", systemImage: "plus")
+                .fontWeight(.semibold)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 6)
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.large)
     }
     
     private var statsRow: some View {
