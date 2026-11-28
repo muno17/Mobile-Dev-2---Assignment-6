@@ -1,4 +1,4 @@
-# Recipe App with 
+# Recipe App with On\-Device Machine Learning
 
 A simple iOS recipe app built with SwiftUI and Apple's Vision framework.
 
