@@ -12,6 +12,7 @@
   },
   "files": [
     { "kind": "folder", "path": "Assignment 6", "target-membership": [ "Assignment 6" ] },
+    { "path": "README.md", "target-membership": [ "Assignment 6/resources" ] },
     {
       "kind": "group",
       "name": "Products",
@@ -19,7 +20,6 @@
         { "path": "<PRODUCTS>/Assignment 6.app", "id": "000000000000000000000120", "type": "wrapper.application", "index": false },
       ],
     },
-    { "path": "README 2.md", "target-membership": [ "Assignment 6/resources" ] },
   ],
   "targets": [
     {
