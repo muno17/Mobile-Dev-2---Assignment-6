@@ -7,12 +7,21 @@
 
 import SwiftUI
 import PhotosUI
-
+ 
 struct AddRecipeView: View {
     @ObservedObject var viewModel: RecipeViewModel
     
     @Environment(\.dismiss) private var dismiss
     @State private var selectedPhotoItem: PhotosPickerItem?
+    @State private var showValidation = false
+    
+    private var titleMissing: Bool {
+        viewModel.draftTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+    
+    private var textMissing: Bool {
+        viewModel.draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
     
     var body: some View {
         NavigationStack {
@@ -43,6 +52,12 @@ struct AddRecipeView: View {
                 Section("Details") {
                     TextField("Recipe title", text: $viewModel.draftTitle)
                     
+                    if showValidation && titleMissing {
+                        Text("Please enter a title for your recipe.")
+                            .font(.caption)
+                            .foregroundStyle(.red)
+                    }
+                    
                     Picker("Category", selection: $viewModel.draftCategory) {
                         ForEach(RecipeCategory.allCases) { category in
                             Label(category.rawValue, systemImage: category.systemImage)
@@ -54,6 +69,12 @@ struct AddRecipeView: View {
                 Section {
                     TextEditor(text: $viewModel.draftText)
                         .frame(minHeight: 220)
+                    
+                    if showValidation && textMissing {
+                        Text("Please scan or type the recipe text.")
+                            .font(.caption)
+                            .foregroundStyle(.red)
+                    }
                 } header: {
                     Text("Recipe Text")
                 } footer: {
@@ -71,7 +92,9 @@ struct AddRecipeView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        if viewModel.addRecipe() {
+                        if titleMissing || textMissing {
+                            showValidation = true
+                        } else if viewModel.addRecipe() {
                             dismiss()
                         }
                     }
